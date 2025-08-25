@@ -9,7 +9,6 @@ let audioContext;
 let microphone;
 let workletNode;
 
-// Playback Queue state
 let audioQueue = [];
 let isPlaying = false;
 let nextPlayTime = 0;
@@ -17,12 +16,10 @@ let currentAudioSource = null;
 let bufferedDuration = 0;
 const PREBUFFER_SECONDS = 0.2;
 
-// --- ✨ INTERRUPT FEATURE: Variables ---
 let analyserNode;
 let interruptionTimer = null;
-// --- THE FIX: Lower this value to make interruption easier ---
-const INTERRUPTION_SENSITIVITY = 0.02; // Lower is more sensitive
-const INTERRUPTION_DELAY = 200; // Time in ms user needs to speak to trigger
+const INTERRUPTION_SENSITIVITY = 0.02;
+const INTERRUPTION_DELAY = 200;
 
 talkButton.addEventListener('click', () => {
     if (isTalking) {
@@ -38,7 +35,6 @@ async function startConversation() {
     talkButton.classList.add('active');
     statusElement.textContent = 'Connecting...';
 
-    // Reset state
     audioQueue = [];
     isPlaying = false;
     nextPlayTime = 0;
@@ -56,7 +52,6 @@ async function startConversation() {
             });
 
             if (audioContext.state === 'suspended') await audioContext.resume();
-
             await audioContext.audioWorklet.addModule('audio-processor.js');
 
             microphone = await navigator.mediaDevices.getUserMedia({
@@ -66,13 +61,10 @@ async function startConversation() {
             const source = audioContext.createMediaStreamSource(microphone);
             workletNode = new AudioWorkletNode(audioContext, 'audio-processor');
 
-            // --- ✨ INTERRUPT FEATURE: Setup Analyser ---
-            // Create an AnalyserNode to monitor microphone volume.
             analyserNode = audioContext.createAnalyser();
             analyserNode.fftSize = 512;
             analyserNode.smoothingTimeConstant = 0.5;
 
-            // Connect the microphone source to both the worklet (for sending) and the analyser (for interruption).
             source.connect(workletNode);
             source.connect(analyserNode);
 
@@ -82,9 +74,7 @@ async function startConversation() {
                 }
             };
 
-            console.log('Audio pipeline with interruption detection is ready.');
-            detectInterruption(); // Start the detection loop.
-
+            detectInterruption();
         } catch (error) {
             console.error('Error initializing audio:', error);
             statusElement.textContent = 'Error: ' + error.message;
@@ -110,12 +100,11 @@ function stopConversation() {
     talkButton.classList.remove('active');
     statusElement.textContent = 'Click the button to start';
 
-    // This will also stop the interruption detection loop via isTalking flag
     interruptAI();
 
     if (microphone) microphone.getTracks().forEach(track => track.stop());
     if (workletNode) workletNode.disconnect();
-    if (analyserNode) analyserNode.disconnect(); // Disconnect analyser
+    if (analyserNode) analyserNode.disconnect();
     if (audioContext && audioContext.state !== 'closed') audioContext.close();
     if (websocket) websocket.close();
 
@@ -123,8 +112,6 @@ function stopConversation() {
 }
 
 function interruptAI() {
-    console.log('🛑 Interrupting AI playback...');
-
     audioQueue = [];
     bufferedDuration = 0;
 
@@ -143,17 +130,15 @@ function interruptAI() {
     if (isTalking) statusElement.textContent = 'Listening...';
 }
 
-// --- ✨ INTERRUPT FEATURE: Detection Loop ---
 function detectInterruption() {
     if (!isTalking || !analyserNode) {
-        return; // Stop the loop if conversation ends.
+        return;
     }
 
-    // This runs continuously to check for user speech.
     requestAnimationFrame(detectInterruption);
 
     if (!isPlaying) {
-        return; // Only check for interruptions when the AI is speaking.
+        return;
     }
 
     const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
@@ -161,23 +146,20 @@ function detectInterruption() {
 
     let peak = 0;
     for (const v of dataArray) {
-        const value = Math.abs(v / 128.0 - 1.0); // Normalize to 0-1 range
+        const value = Math.abs(v / 128.0 - 1.0);
         if (value > peak) {
             peak = value;
         }
     }
 
     if (peak > INTERRUPTION_SENSITIVITY) {
-        // User is making noise. Start a timer.
         if (!interruptionTimer) {
             interruptionTimer = setTimeout(() => {
-                console.log("🎤 User interruption detected!");
                 interruptAI();
-                interruptionTimer = null; // Reset timer
+                interruptionTimer = null;
             }, INTERRUPTION_DELAY);
         }
     } else {
-        // User is silent, cancel any pending interruption.
         if (interruptionTimer) {
             clearTimeout(interruptionTimer);
             interruptionTimer = null;
@@ -216,7 +198,7 @@ function schedulePlayback() {
         return;
     }
 
-    isPlaying = true; // AI starts speaking
+    isPlaying = true;
     const bufferToPlay = audioQueue.shift();
     const source = audioContext.createBufferSource();
     source.buffer = bufferToPlay;

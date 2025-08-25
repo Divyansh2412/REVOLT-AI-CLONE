@@ -1,9 +1,12 @@
 :root {
     --primary-color: #00aaff;
     --active-color: #ff4858;
-    --background-dark: #121212;
+    --background-dark: #0d0d0f;
+    --background-gradient: linear-gradient(145deg, #0d0d0f 0%, #1c1c22 100%);
     --text-light: #ffffff;
     --text-secondary: #bbbbbb;
+    --glow-color: rgba(0, 170, 255, 0.7);
+    --active-glow-color: rgba(255, 72, 88, 0.7);
 }
 
 body {
@@ -14,10 +17,12 @@ body {
     height: 100vh;
     margin: 0;
     color: var(--text-light);
-    background-color: var(--background-dark);
+    background: var(--background-gradient);
     overflow: hidden;
+    position: relative;
 }
 
+/* Subtle animated background overlay */
 .background-overlay {
     position: absolute;
     top: 0;
@@ -25,8 +30,16 @@ body {
     width: 100%;
     height: 100%;
     background: url('https://images.unsplash.com/photo-1590674899484-6a3c3a4e9e1d?q=80&w=2070&auto=format&fit=crop') no-repeat center center/cover;
-    opacity: 0.15;
+    opacity: 0.1;
     z-index: -1;
+    filter: blur(6px);
+    transform: scale(1.1);
+    animation: slow-pan 20s infinite alternate ease-in-out;
+}
+
+@keyframes slow-pan {
+    0% { transform: scale(1.1) translateX(0); }
+    100% { transform: scale(1.1) translateX(-40px); }
 }
 
 .container {
@@ -42,9 +55,14 @@ body {
 }
 
 header .logo {
-    max-width: 200px;
-    height: auto;
-    margin-bottom: 20px;
+    max-width: 180px;
+    margin: 0 auto 20px;
+    filter: drop-shadow(0px 0px 10px rgba(0,0,0,0.6));
+    transition: transform 0.3s ease;
+}
+
+header .logo:hover {
+    transform: scale(1.05);
 }
 
 main {
@@ -55,15 +73,16 @@ main {
 }
 
 .title {
-    font-size: 3rem;
+    font-size: 3.2rem;
     font-weight: 700;
     margin-bottom: 1rem;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    text-shadow: 0 0 15px rgba(0,170,255,0.6), 0 0 30px rgba(0,170,255,0.3);
+    letter-spacing: 1px;
 }
 
 #status {
     margin-bottom: 40px;
-    font-size: 1.2rem;
+    font-size: 1.3rem;
     font-weight: 300;
     min-height: 2rem;
     color: var(--text-secondary);
@@ -74,44 +93,69 @@ main {
 }
 
 #talkButton {
-    background-color: var(--primary-color);
+    background: radial-gradient(circle at center, var(--primary-color) 0%, #006f99 100%);
     color: white;
-    width: 100px;
-    height: 100px;
+    width: 110px;
+    height: 110px;
     border-radius: 50%;
     border: none;
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-    box-shadow: 0 0 20px rgba(0, 170, 255, 0.4);
-    animation: breathe 2s infinite ease-in-out;
+    transition: background 0.4s ease, transform 0.3s ease, box-shadow 0.4s ease;
+    box-shadow: 0 0 25px var(--glow-color);
+    animation: breathe 2.2s infinite ease-in-out;
+    position: relative;
+    overflow: hidden;
+}
+
+#talkButton::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    width: 160%;
+    height: 160%;
+    background: var(--glow-color);
+    opacity: 0.15;
+    animation: ripple 3s infinite;
+    z-index: -1;
+}
+
+@keyframes ripple {
+    0% { transform: scale(0.8); opacity: 0.4; }
+    100% { transform: scale(1.4); opacity: 0; }
 }
 
 #talkButton:hover {
     transform: scale(1.1);
+    box-shadow: 0 0 40px var(--glow-color);
 }
 
 #talkButton.active {
-    background-color: var(--active-color);
-    animation: none; /* Stop breathing animation when active */
-    box-shadow: 0 0 25px rgba(255, 72, 88, 0.6);
+    background: radial-gradient(circle at center, var(--active-color) 0%, #991f2d 100%);
+    box-shadow: 0 0 35px var(--active-glow-color);
+    animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
 }
 
 .mic-icon {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
 }
 
 @keyframes breathe {
     0%, 100% {
         transform: scale(1);
-        box-shadow: 0 0 20px rgba(0, 170, 255, 0.4);
+        box-shadow: 0 0 20px var(--glow-color);
     }
     50% {
         transform: scale(1.05);
-        box-shadow: 0 0 30px rgba(0, 170, 255, 0.7);
+        box-shadow: 0 0 35px var(--glow-color);
     }
 }
 
@@ -119,6 +163,12 @@ footer {
     font-size: 0.9rem;
     color: var(--text-secondary);
     padding: 20px 0;
+    opacity: 0.8;
+    transition: opacity 0.3s ease;
+}
+
+footer:hover {
+    opacity: 1;
 }
 
 /* Responsive Design */
@@ -127,14 +177,14 @@ footer {
         padding: 20px;
     }
     .title {
-        font-size: 2.5rem;
+        font-size: 2.4rem;
     }
     #status {
         font-size: 1rem;
     }
     #talkButton {
-        width: 80px;
-        height: 80px;
+        width: 85px;
+        height: 85px;
     }
     .mic-icon {
         width: 30px;
